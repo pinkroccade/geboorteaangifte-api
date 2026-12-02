@@ -17,3 +17,6 @@ jobs:
 
       - name: Lint met Redocly CLI (OpenAPI 3.0-conformiteit)
         run: mise run validate-oas-spec
+
+      - name: Controleer dat docs/datamodel.md actueel is
+        run: mise run controleer-datamodel

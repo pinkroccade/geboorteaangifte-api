@@ -27,3 +27,18 @@ run = "don-checker validate --standard adr --version {{env.ADR_VERSION}} --input
 [tasks.validate-all]
 description = "Draai alle validaties op de spec"
 depends = ["validate-oas-spec", "validate-nl-api-design-rules"]
+
+[tasks.genereer-datamodel]
+description = "Genereer docs/datamodel.md uit de OpenAPI-spec"
+run = [
+  "redocly bundle {{env.OAS_SPEC}} --ext json -o .cache/oas.json",
+  "node scripts/genereer-datamodel.mjs .cache/oas.json docs/datamodel.sjabloon.md docs/datamodel.md",
+]
+
+[tasks.controleer-datamodel]
+description = "Controleer of docs/datamodel.md actueel is ten opzichte van de spec"
+run = [
+  "redocly bundle {{env.OAS_SPEC}} --ext json -o .cache/oas.json",
+  "node scripts/genereer-datamodel.mjs .cache/oas.json docs/datamodel.sjabloon.md .cache/datamodel.md",
+  "node -e \"const f=require('fs');if(f.readFileSync('.cache/datamodel.md','utf8')!==f.readFileSync('docs/datamodel.md','utf8')){console.error('docs/datamodel.md is niet actueel: draai mise run genereer-datamodel');process.exit(1)}\"",
+]
