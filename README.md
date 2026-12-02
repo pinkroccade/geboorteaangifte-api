@@ -2,12 +2,15 @@
 
 OpenAPI-specificatie voor het doen van geboorteaangifte bij een gemeente.
 
-> **Status: concept (`0.1.0-concept`).** Er zijn nog geen operaties of datamodel vastgesteld.
+> **Status: concept (`0.2.0-concept`).** Eerste voorstel voor informatiemodel en koppelvlak, ter review door leveranciers. Zie [`docs/datamodel.md`](docs/datamodel.md).
 
 ## Inhoud
 
 - [`geboorteaangifte-openapi.yaml`](geboorteaangifte-openapi.yaml): de API-specificatie (OpenAPI 3.0.3).
+- [`docs/datamodel.md`](docs/datamodel.md): het informatiemodel (gegenereerd uit de spec).
 - [`GLOSSARY.md`](GLOSSARY.md): domeinbegrippen.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): hoe te reageren en reviewcriteria.
+- [`docs/bronnen/`](docs/bronnen/README.md): gezaghebbende bronnen.
 - [`STANDARDS.md`](STANDARDS.md): welke standaarden zijn gebruikt en hoe getoetst.
 - [`docs/kwaliteitseisen.md`](docs/kwaliteitseisen.md): kwaliteitseisen aan de spec en het beheer ervan.
 - [`docs/adr/`](docs/adr/): architectuurbeslissingen.
@@ -24,7 +27,11 @@ Tool- en standaardversies staan vast in [`mise.toml`](mise.toml); Renovate houdt
 
 ```shell
 mise run validate-all
+mise run genereer-datamodel
 ```
+
+[`docs/datamodel.md`](docs/datamodel.md) wordt gegenereerd uit de spec. CI controleert dat het actueel is
+(`mise run controleer-datamodel`).
 
 ## Open punten
 

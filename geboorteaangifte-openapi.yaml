@@ -1,14 +1,40 @@
 openapi: 3.0.3
 info:
   title: Geboorteaangifte
-  version: 0.1.0-concept
+  version: 0.2.0-concept
   description: |
-    **Conceptversie — nog geen operaties gedefinieerd.**
+    **Conceptversie.** Informatiemodel en koppelvlak voor het uitwisselen van de digitale
+    artsenverklaring van geboorte, als brongegeven voor het opmaken van de geboorteakte en de
+    registratie in de BRP.
 
-    OpenAPI-specificatie voor het doen van geboorteaangifte bij een gemeente.
+    Het centrale begrip is het informatieobject `Artsenverklaring`. Dat object is los van het
+    transport gedefinieerd en bevat alle informatie uit het formulier van bijlage 1 bij de
+    [Regeling formulieren voor verklaring arts/verloskundige bij aangifte geboorte](https://wetten.overheid.nl/BWBR0007014/2020-01-01/0).
+    Het wordt op twee manieren uitgewisseld:
+
+    1. **API-route (deze spec):** de e-dienst van het burgerzakensysteem haalt de verklaring op
+       na inloggen van de inwoner, via een zoekactie op het BSN van de moeder of via het id uit
+       het (optionele) gegevensarme CloudEvent.
+    2. **Wallet-route (onderzoek):** het zorgsysteem geeft de gegevens uit als credential die de
+       inwoner deelt met de e-dienst. Zie `docs/datamodel.md`, sectie "Transportroutes".
+
+    **Gegevensarm CloudEvent (optioneel).** Een zorgsysteem of register kan de gemeente notificeren
+    met een CloudEvent volgens het [NL GOV-profiel voor CloudEvents 1.1](https://gitdocumentatie.logius.nl/publicatie/notificatieservices/cloudevents-nl/1.1/).
+    Het event bevat geen persoonsgegevens. Het verwijst met het NL-attribuut `dataref` naar de
+    verklaring (`GET /artsenverklaringen/{id}`). Het profiel laat het gebruik van `subject` open en
+    raadt af gevoelige gegevens in contextattributen te zetten; `subject` blijft dus ongebruikt. De
+    CloudEvent-definitie zelf valt buiten deze spec.
+
+    **Controle door de gemeente.** Of de aangever de moeder is of een wettelijk bevoegde
+    aangever, controleert het burgerzakensysteem. Daarvoor staat geen informatie in het object.
+    De gemeente moet wel kunnen vertrouwen op de herkomst en de geldigheid van het object:
+    daarom bevat het `bron`, `status`, `uitgegevenOp` en `geldigTot`.
+
+    Open vraagstukken staan als issues in de repository.
   contact:
     name: PinkRoccade Local Government
     url: https://github.com/pinkroccade/geboorteaangifte-api
+    email: jarich.ypma@pinkroccade.nl
   license:
     name: EUPL-1.2
     url: https://eupl.eu/1.2/nl
@@ -16,4 +42,481 @@ info:
 servers:
   - url: https://api.example.nl/geboorteaangifte/v1
     description: Voorbeeld-server (placeholder)
-paths: {}
+tags:
+  - name: artsenverklaringen
+    description: Digitale artsenverklaring van geboorte.
+security:
+  - oauth2: [artsenverklaringen.lezen]
+paths:
+  /artsenverklaringen/{id}:
+    get:
+      operationId: getArtsenverklaring
+      summary: Haal één artsenverklaring op
+      description: |
+        Geeft de volledige verklaring. Gebruik dit na ontvangst van het gegevensarme CloudEvent,
+        waarvan `dataref` naar deze operatie verwijst.
+      tags: [artsenverklaringen]
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: De artsenverklaring.
+          headers:
+            API-Version:
+              $ref: '#/components/headers/API-Version'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artsenverklaring'
+        '400':
+          $ref: '#/components/responses/OngeldigVerzoek'
+        '401':
+          $ref: '#/components/responses/Onbevoegd'
+        '403':
+          $ref: '#/components/responses/Verboden'
+        '404':
+          $ref: '#/components/responses/NietGevonden'
+  /artsenverklaringen/_zoeken:
+    post:
+      operationId: zoekArtsenverklaringen
+      summary: Zoek artsenverklaringen op BSN van de moeder
+      description: |
+        Zoeken gebeurt met POST zodat het BSN niet in de URL staat. De opzet volgt de zoekactie
+        `RaadpleegMetBurgerservicenummer` van Haal Centraal BRP Bevragen (specificatie 2.2.0,
+        `POST /personen`). Een moeder kan meer dan één verklaring hebben (één per kind). Het
+        resultaat is een lege lijst als er geen verklaring is. De lijst bevat ook ingetrokken en
+        verlopen verklaringen; de afnemer beoordeelt `status` en `geldigTot`.
+      tags: [artsenverklaringen]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZoekVerzoek'
+      responses:
+        '200':
+          description: De gevonden artsenverklaringen, mogelijk leeg.
+          headers:
+            API-Version:
+              $ref: '#/components/headers/API-Version'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZoekResultaat'
+        '400':
+          $ref: '#/components/responses/OngeldigVerzoek'
+        '401':
+          $ref: '#/components/responses/Onbevoegd'
+        '403':
+          $ref: '#/components/responses/Verboden'
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      description: |
+        OAuth 2.0 client credentials volgens het NL GOV-profiel. De afnemer moet vooraf zijn
+        geautoriseerd bij de bron.
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.example.nl/oauth2/token
+          scopes:
+            artsenverklaringen.lezen: Artsenverklaringen opvragen.
+  headers:
+    API-Version:
+      description: Versie van de API die het antwoord heeft geleverd.
+      schema:
+        type: string
+        example: 0.2.0
+  parameters:
+    id:
+      name: id
+      in: path
+      required: true
+      description: Identificatie van de artsenverklaring, uniek binnen de bron die haar uitgeeft.
+      schema:
+        $ref: '#/components/schemas/VerklaringId'
+  responses:
+    OngeldigVerzoek:
+      description: Het verzoek is ongeldig.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Probleem'
+    Onbevoegd:
+      description: Authenticatie ontbreekt of is ongeldig.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Probleem'
+    Verboden:
+      description: De afnemer is niet geautoriseerd voor deze bron.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Probleem'
+    NietGevonden:
+      description: Er is geen artsenverklaring met dit id.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Probleem'
+  schemas:
+    Probleem:
+      type: object
+      description: Foutmelding volgens RFC 9457 (`application/problem+json`).
+      required: [status, title, code]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          type: string
+          description: Stabiele, machineleesbare foutcode.
+          example: artsenverklaring-niet-gevonden
+    ZoekVerzoek:
+      type: object
+      required: [type, burgerservicenummer]
+      properties:
+        type:
+          type: string
+          enum: [RaadpleegMetBurgerservicenummer]
+        burgerservicenummer:
+          type: string
+          pattern: '^[0-9]{9}$'
+          description: BSN van de moeder.
+          example: '999990019'
+    ZoekResultaat:
+      type: object
+      required: [artsenverklaringen]
+      properties:
+        artsenverklaringen:
+          type: array
+          items:
+            $ref: '#/components/schemas/Artsenverklaring'
+    VerklaringId:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: |
+        Ondoorzichtige identificatie, uniek binnen de bron die de verklaring uitgeeft. Een UUID v4
+        wordt aanbevolen. Bij een centraal register vult het register zelf een id of
+        samengestelde sleutel in.
+      example: 3f2b8a52-6e3a-4c58-9a40-0d6c2a1f7b11
+      x-geen-brp-equivalent: true
+      x-bron: Eigen ontwerp (identificatie)
+      x-waarom: Sleutel voor ophalen en voor de `dataref` van het optionele CloudEvent. Bij `vervangt`, het id van de vervangen verklaring.
+    Artsenverklaring:
+      type: object
+      description: |
+        Het informatieobject met alle informatie uit de verklaring van een arts of verloskundige
+        (bijlage 1 van de regeling), aangevuld met gegevens voor herkomst en geldigheid. Eén
+        verklaring per kind.
+      required: [id, status, uitgegevenOp, kind, moeder, verklaarder, verklaring, bron]
+      properties:
+        id:
+          $ref: '#/components/schemas/VerklaringId'
+        status:
+          type: string
+          enum: [geldig, ingetrokken]
+          description: |
+            Een ingetrokken verklaring mag niet meer als brondocument worden gebruikt. De
+            precieze semantiek van intrekken is een open vraagstuk.
+          x-geen-brp-equivalent: true
+          x-bron: Eigen ontwerp (levenscyclus)
+          x-waarom: Een verklaring kan door de arts worden gecorrigeerd. De gemeente moet een ingetrokken verklaring herkennen.
+        uitgegevenOp:
+          type: string
+          format: date-time
+          description: Moment waarop de bron de verklaring beschikbaar stelde.
+          x-geen-brp-equivalent: true
+          x-bron: Eigen ontwerp (levenscyclus)
+          x-waarom: Herkomst en geldigheid van het object; ook nodig voor een credential met geldigheidsduur.
+        geldigTot:
+          type: string
+          format: date-time
+          description: Moment waarna de verklaring niet meer gebruikt mag worden. Optioneel.
+          x-geen-brp-equivalent: true
+          x-bron: Eigen ontwerp (levenscyclus)
+          x-waarom: Een credential in de wallet-route kan een einde van geldigheid hebben.
+        vervangt:
+          $ref: '#/components/schemas/VerklaringId'
+        kind:
+          $ref: '#/components/schemas/Kind'
+        moeder:
+          $ref: '#/components/schemas/Moeder'
+        verklaarder:
+          $ref: '#/components/schemas/Verklaarder'
+        verklaring:
+          $ref: '#/components/schemas/Verklaring'
+        bron:
+          $ref: '#/components/schemas/Bron'
+    Kind:
+      type: object
+      description: Het kind waarvoor de verklaring is opgemaakt. De naam is niet bekend; de ouder vult die in de aangifte aan.
+      required: [geboortedatum, geboortetijdstip, geboorteplaats, geslacht]
+      properties:
+        geboortedatum:
+          type: string
+          format: date
+          x-brp-rubriek: '01.03.10'
+          x-wet-artikel: Regeling, bijlage 1, onderdeel 1a
+          x-waarom: Vermeld op de verklaring; basis voor de akte.
+        geboortetijdstip:
+          type: string
+          format: date-time
+          description: Tijdstip van geboorte, met tijdzone. Verplicht in de verklaring, niet bedoeld voor de prefill.
+          x-geen-brp-equivalent: true
+          x-wet-artikel: Regeling, bijlage 1, onderdeel 1a
+          x-waarom: De verklaring vraagt om datum en tijdstip. De BRP kent alleen de datum.
+        geboorteplaats:
+          $ref: '#/components/schemas/Plaats'
+        geboorteland:
+          $ref: '#/components/schemas/Land'
+        geslacht:
+          type: string
+          enum: [M, V, O]
+          x-brp-rubriek: '01.04.10'
+          x-wet-artikel: Regeling, bijlage 1, onderdeel 1c
+          x-waarom: Vermeld op de verklaring.
+    Moeder:
+      type: object
+      description: |
+        De moeder, voor zover de arts of verloskundige haar gegevens kent. De rubrieken verwijzen
+        naar de categorie Persoon (01) en Verblijfplaats (08) in de LO BRP, die ook de basis zijn
+        voor de latere categorie Ouder (02 of 03) bij het kind.
+      required: [burgerservicenummer, geslachtsnaam, voornamen, geboortedatum, adres]
+      properties:
+        burgerservicenummer:
+          type: string
+          pattern: '^[0-9]{9}$'
+          x-brp-rubriek: '01.01.20'
+          x-waarom: Zoeksleutel voor de e-dienst. Staat niet op het papieren formulier.
+          x-geen-brp-equivalent: false
+        geslachtsnaam:
+          type: string
+          minLength: 1
+          maxLength: 200
+          x-brp-rubriek: '01.02.40'
+          x-wet-artikel: Regeling, bijlage 1, onderdeel 2d
+          x-waarom: Vermeld op de verklaring.
+        voorvoegsel:
+          type: string
+          maxLength: 10
+          x-brp-rubriek: '01.02.30'
+          x-waarom: Onderdeel van de geslachtsnaam in de BRP.
+        voornamen:
+          type: string
+          minLength: 1
+          maxLength: 200
+          x-brp-rubriek: '01.02.10'
+          x-wet-artikel: Regeling, bijlage 1, onderdeel 2e
+          x-waarom: Vermeld op de verklaring.
+        geboortedatum:
+          type: string
+          format: date
+          x-brp-rubriek: '01.03.10'
+          x-wet-artikel: Regeling, bijlage 1, onderdeel 2f
+          x-waarom: Vermeld op de verklaring.
+        adres:
+          $ref: '#/components/schemas/Adres'
+    Adres:
+      type: object
+      description: Verblijfadres van de moeder, gestructureerd naar rubriek 08.11 van de LO BRP. Woonplaats en adres staan op de verklaring.
+      required: [postcode, huisnummer, woonplaats]
+      properties:
+        straatnaam:
+          type: string
+          maxLength: 80
+          x-brp-rubriek: '08.11.10'
+          x-wet-artikel: Regeling, bijlage 1, onderdeel 2g
+          x-waarom: Adres vermeld op de verklaring. Haal Centraal kent `officieleStraatnaam` (max. 80).
+        huisnummer:
+          type: integer
+          minimum: 1
+          maximum: 99999
+          x-brp-rubriek: '08.11.20'
+          x-wet-artikel: Regeling, bijlage 1, onderdeel 2g
+          x-waarom: Adres vermeld op de verklaring; nodig voor adresmatch.
+        huisletter:
+          type: string
+          maxLength: 1
+          x-brp-rubriek: '08.11.30'
+          x-bron: BAG-gegevens; veldnaam als in diftar-api
+          x-verificatie: rubrieknummer niet geverifieerd
+          x-waarom: Onderdeel van het adres.
+        huisnummertoevoeging:
+          type: string
+          maxLength: 4
+          x-brp-rubriek: '08.11.40'
+          x-bron: BAG-gegevens; veldnaam als in diftar-api
+          x-verificatie: rubrieknummer niet geverifieerd
+          x-waarom: Onderdeel van het adres.
+        postcode:
+          type: string
+          pattern: '^[1-9][0-9]{3}[A-Za-z]{2}$'
+          x-brp-rubriek: '08.11.60'
+          x-wet-artikel: Regeling, bijlage 1, onderdeel 2g
+          x-waarom: Nodig voor adresmatch.
+        woonplaats:
+          type: string
+          minLength: 1
+          maxLength: 80
+          x-brp-rubriek: '08.11.70'
+          x-wet-artikel: Regeling, bijlage 1, onderdeel 2g
+          x-waarom: Woonplaats vermeld op de verklaring.
+    Plaats:
+      type: object
+      description: Plaats als omschrijving, met optioneel de code uit tabel 33 (gemeenten) van de BRP.
+      required: [omschrijving]
+      properties:
+        omschrijving:
+          type: string
+          minLength: 1
+          maxLength: 40
+          x-brp-rubriek: '01.03.20'
+          x-wet-artikel: Regeling, bijlage 1, onderdeel 1b
+          x-waarom: Het zorgsysteem levert niet altijd codes.
+        code:
+          type: string
+          pattern: '^[0-9]{4}$'
+          description: Gemeentecode uit tabel 33.
+          x-brp-rubriek: '01.03.20'
+          x-waarom: Rechtstreekse aansluiting op de BRP als het zorgsysteem de code kent.
+    Land:
+      type: object
+      description: Land als omschrijving, met optioneel de code uit tabel 34 (landen) van de BRP.
+      required: [omschrijving]
+      properties:
+        omschrijving:
+          type: string
+          minLength: 1
+          maxLength: 40
+          x-brp-rubriek: '01.03.30'
+          x-waarom: Voor de BRP-inschrijving. Staat niet op het papieren formulier.
+          x-geen-brp-equivalent: false
+        code:
+          type: string
+          pattern: '^[0-9]{4}$'
+          description: Landcode uit tabel 34.
+          x-brp-rubriek: '01.03.30'
+          x-waarom: Rechtstreekse aansluiting op de BRP.
+    Verklaarder:
+      type: object
+      description: De arts of verloskundige die de verklaring heeft opgemaakt.
+      required: [geslachtsnaam, voorletters, bevoegdheid, bigNummer]
+      properties:
+        geslachtsnaam:
+          type: string
+          minLength: 1
+          maxLength: 200
+          x-wet-artikel: Regeling, bijlage 1, "door"
+          x-geen-brp-equivalent: true
+          x-waarom: De BRP bevat geen gegevens over de verklaarder.
+        voorletters:
+          type: string
+          minLength: 1
+          maxLength: 20
+          x-wet-artikel: Regeling, bijlage 1, "door"
+          x-geen-brp-equivalent: true
+          x-waarom: Vermeld op de verklaring.
+        bevoegdheid:
+          type: string
+          enum: [arts, verloskundige]
+          x-wet-artikel: Regeling, bijlage 1, "bevoegd"
+          x-geen-brp-equivalent: true
+          x-waarom: Vermeld op de verklaring.
+        bigNummer:
+          type: string
+          pattern: '^[0-9]{11}$'
+          description: Nummer in het BIG-register. Opmaak niet geverifieerd.
+          x-geen-brp-equivalent: true
+          x-bron: Voorstel, buiten de regeling (toetsing door CareCodex)
+          x-waarom: Maakt de verklaarder herleidbaar bij nader onderzoek.
+        agbCode:
+          type: string
+          pattern: '^[0-9]{8}$'
+          description: AGB-code. Opmaak niet geverifieerd. Optioneel.
+          x-geen-brp-equivalent: true
+          x-bron: Voorstel, buiten de regeling (toetsing door CareCodex)
+          x-waarom: Maakt de verklaarder herleidbaar bij nader onderzoek.
+        adres:
+          type: string
+          maxLength: 200
+          description: Adres waarop de verklaarder bereikbaar is.
+          x-geen-brp-equivalent: true
+          x-wet-artikel: Regeling, bijlage 1, "bereikbaar op"
+          x-waarom: Vermeld op de verklaring.
+        plaats:
+          type: string
+          maxLength: 80
+          x-geen-brp-equivalent: true
+          x-wet-artikel: Regeling, bijlage 1, "te"
+          x-waarom: Vermeld op de verklaring.
+        telefoonnummer:
+          type: string
+          maxLength: 20
+          x-geen-brp-equivalent: true
+          x-wet-artikel: Regeling, bijlage 1, "telefoon"
+          x-waarom: Vermeld op de verklaring.
+    Verklaring:
+      type: object
+      description: |
+        De verklaring zelf. Dat de verklaarder overtuigd is van de juistheid van de gegevens volgt
+        uit het uitgeven van het object door een BIG-geregistreerde: het model kent geen
+        onzekerheid per gegeven (onderdelen 2b en 3 van de bijlage zijn bewust niet gemodelleerd).
+      required: [aanwezigBijGeboorte, opgemaaktOp]
+      properties:
+        aanwezigBijGeboorte:
+          type: boolean
+          description: Of de verklaarder bij de geboorte aanwezig is geweest.
+          x-geen-brp-equivalent: true
+          x-wet-artikel: Regeling, bijlage 1, onderdeel "De ondergetekende verklaart" 1
+          x-waarom: Vermeld op de verklaring.
+        opgemaaktOp:
+          type: string
+          format: date
+          x-geen-brp-equivalent: true
+          x-wet-artikel: Regeling, bijlage 1, "Opgemaakt op"
+          x-waarom: Vermeld op de verklaring.
+    Bron:
+      type: object
+      description: Herkomst van het object, voor de audittrail van de gemeente.
+      required: [zorgsysteem, auditkenmerk, kanaal]
+      properties:
+        zorgsysteem:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Naam van leverancier en zorgsysteem dat de verklaring heeft uitgegeven.
+          x-geen-brp-equivalent: true
+          x-bron: Eigen ontwerp (herkomst)
+          x-waarom: De gemeente moet de herkomst van het object kunnen herleiden.
+        zorgsysteemVersie:
+          type: string
+          maxLength: 50
+          x-geen-brp-equivalent: true
+          x-bron: Eigen ontwerp (herkomst)
+          x-waarom: Herleidbaarheid bij onderzoek.
+        auditkenmerk:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: |
+            Ondoorzichtig kenmerk waarmee de authenticiteit vanuit het zorgsysteem geloofwaardig
+            is (bijvoorbeeld een sessiehash). De definitieve vorm is een open vraagstuk.
+          x-geen-brp-equivalent: true
+          x-bron: Eigen ontwerp (herkomst); vervangt een handtekeningveld
+          x-waarom: Het papieren formulier heeft een handtekening; het digitale object niet.
+        kanaal:
+          type: string
+          enum: [api, wallet]
+          description: Route waarlangs de verklaring is uitgewisseld.
+          x-geen-brp-equivalent: true
+          x-bron: Eigen ontwerp (herkomst)
+          x-waarom: De audittrail moet weten welke route is gevolgd.
