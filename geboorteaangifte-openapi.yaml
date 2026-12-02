@@ -1,0 +1,19 @@
+openapi: 3.0.3
+info:
+  title: Geboorteaangifte
+  version: 0.1.0-concept
+  description: |
+    **Conceptversie — nog geen operaties gedefinieerd.**
+
+    OpenAPI-specificatie voor het doen van geboorteaangifte bij een gemeente.
+  contact:
+    name: PinkRoccade Local Government
+    url: https://github.com/pinkroccade/geboorteaangifte-api
+  license:
+    name: EUPL-1.2
+    url: https://eupl.eu/1.2/nl
+    x-identifier: EUPL-1.2
+servers:
+  - url: https://api.example.nl/geboorteaangifte/v1
+    description: Voorbeeld-server (placeholder)
+paths: {}
