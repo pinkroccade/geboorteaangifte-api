@@ -52,8 +52,8 @@ function brpTekst(prop) {
 }
 
 function bronTekst(prop) {
-  if (prop['x-wet-artikel']) return esc(prop['x-wet-artikel']);
-  if (prop['x-bron']) return esc(prop['x-bron']);
+  const delen = [prop['x-wet-artikel'], prop['x-bron']].filter(Boolean);
+  if (delen.length) return delen.map(esc).join('; ');
   if (prop['x-brp-rubriek']) return 'LO BRP 2026.Q3';
   return '';
 }

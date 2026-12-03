@@ -54,7 +54,7 @@ naamkeuze. Zie [`bronnen/README.md`](bronnen/README.md).
 | Handtekening | `bron.auditkenmerk` | Authenticiteit via een herleidbaar technisch kenmerk. De definitieve vorm is open. |
 | Enveloppe (bijlage 2) | Niet gemodelleerd | Fysiek transportmiddel. |
 | `moeder.burgerservicenummer` | Toegevoegd | Zoeksleutel voor de e-dienst. Staat niet op het formulier. |
-| `kind.geboorteland` | Toegevoegd (optioneel) | Nodig voor de BRP-inschrijving. |
+| Geboorteland (BRP 01.03.30) | Niet gemodelleerd | Het proces geldt alleen voor Nederlandse gemeenten, dus het land is altijd Nederland. |
 | `verklaarder.bigNummer`, `verklaarder.agbCode` | Toegevoegd | Voorstel, te toetsen door CareCodex. |
 
 ## Velden per object
