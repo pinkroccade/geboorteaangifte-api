@@ -10,16 +10,17 @@ De technische details staan in de [spec](../geboorteaangifte-openapi.yaml) en in
 
 | Ik ben… | Mijn vraag | Lees |
 |---|---|---|
-| **Gemeente of VNG** | Wat is dit, welk probleem lost het op, wat is de status, wat moet er besloten worden? | [1](#1-het-probleem), [2](#2-wat-deze-api-doet), [3](#3-inrichting-van-het-stelsel-keuze-voor-vng-gemeenten-en-zorg), [4](#4-status) |
+| **Gemeente of VNG** | Wat is dit, welk probleem lost het op, wat is de status, wat moet er besloten worden? | [1](#1-het-probleem), [2](#2-drie-onderdelen), [3](#3-keuze-voor-vng-gemeenten-en-zorg), [4](#4-status) |
 | **Architect** (gemeente of leverancier) | Is elk gegeven herleidbaar, kloppen de datatypes, is het aan te leveren en te verwerken? | [5](#5-voor-de-architect), [`datamodel.md`](datamodel.md) |
-| **Productowner** (leverancier) | Is duidelijk genoeg wat gevraagd wordt om te bepalen wat er gebouwd moet worden? | [2](#2-wat-deze-api-doet), [6](#6-voor-de-productowner) |
+| **Productowner** (leverancier) | Is duidelijk genoeg wat gevraagd wordt om te bepalen wat er gebouwd moet worden? | [2](#2-drie-onderdelen), [6](#6-voor-de-productowner) |
 | **Leverancier** (zorg of gemeente) | Is de standaard te realiseren, en hoe geef ik feedback? | [5](#5-voor-de-architect), [7](#7-feedback-geven) |
 
 ## 1. Het probleem
 
 Voor de aangifte van een geboorte heeft de gemeente een verklaring van de arts of verloskundige
-nodig. Er is nu geen betrouwbaar digitaal brondocument. In de praktijk gebeurt het per gemeente
-anders:
+nodig. Er is niet altijd een voldoende betrouwbaar digitaal brondocument, en als er een is,
+verloopt het ophalen of bevestigen ervan via een suboptimaal proces. In de praktijk gebeurt het
+per gemeente anders:
 
 - de ouder gaat met een kaartje naar de balie;
 - de ouder uploadt een foto of pdf van de verklaring;
@@ -48,7 +49,7 @@ sequenceDiagram
   end
 
   rect rgb(230, 245, 235)
-  Note over O,Z: Gewenst (deze API)
+  Note over O,Z: Gewenst (digitale artsenverklaring)
   Z->>Z: Legt verklaring digitaal vast in het zorgsysteem
   O->>G: Aangifte (inloggen met DigiD)
   G->>Z: Haalt artsenverklaring op (API)
@@ -59,28 +60,71 @@ sequenceDiagram
 Of de wet een digitaal opgehaalde verklaring als gelijkwaardig aan de verklaring met handtekening
 beschouwt, valt buiten deze spec. Dat is een vraag voor gemeenten en VNG.
 
-## 2. Wat deze API doet
+## 2. Drie onderdelen
 
-De API definieert **de artsenverklaring van geboorte als informatieobject** en hoe een
-burgerzakensysteem dat ophaalt. Het object bevat de gegevens uit de verklaring zoals de wet die
-voorschrijft ([Regeling BWBR0007014, bijlage 1](bronnen/README.md)), aangevuld met gegevens over
-herkomst en geldigheid. Het is bedoeld als brongegeven voor de geboorteakte en de inschrijving in
-de BRP.
+Deze spec en de keuzes eromheen bestaan uit drie onderdelen. Houd ze uit elkaar: het eerste is
+vast te stellen, de andere twee zijn manieren om het eerste uit te wisselen.
 
-Er zijn twee startpunten:
+| | 1. Informatieobject | 2. API-integratie | 3. Wallet-integratie |
+|---|---|---|---|
+| Wat | Het digitale equivalent van de papieren artsenverklaring | Het ophalen van dat object bij een bron via een API | Het uitgeven en delen van dat object via een wallet |
+| Status | **Vast te stellen** (deze spec) | Beschreven in deze spec, vraagt een besluit over de centrale voorziening | In onderzoek |
+| Vraagt | Gedeelde definitie door gemeenten en zorg | Een centrale voorziening (zie hieronder) | Trustsysteem en adoptie van een wallet |
+| Wie beslist | Leveranciers, gemeenten en zorg samen | VNG, gemeenten en zorg | VNG, gemeenten en zorg |
+
+```mermaid
+flowchart TB
+  IO["1. Informatieobject Artsenverklaring<br/>digitaal equivalent van de papieren verklaring"]
+  IO --> API["2. API-integratie<br/>via een centrale voorziening"]
+  IO --> W["3. Wallet-integratie<br/>via de wallet van de ouder"]
+```
+
+### 2.1 Het informatieobject
+
+Het object `Artsenverklaring` is het digitale equivalent van de verklaring van de arts of
+verloskundige op papier. Het bevat de gegevens uit de verklaring zoals de wet die voorschrijft
+([Regeling BWBR0007014, bijlage 1](bronnen/README.md)), aangevuld met gegevens over herkomst en
+geldigheid. Het is bedoeld als brongegeven voor de geboorteakte en de inschrijving in de BRP.
+Eén object per kind; het kind heeft dan nog geen BSN en geen naam.
+
+Het object is los van het transport gedefinieerd ([ADR 0001](adr/0001-informatieobject-los-van-transport.md)),
+zodat dezelfde gegevens via de API en via de wallet kunnen lopen.
+
+Buiten scope: aangifteplicht, termijnen, naamkeuze, de controle of de aangever bevoegd is (dat
+doet het burgerzakensysteem) en het bijwerken van de persoonslijst van de vader. Uitzonderingen op
+het standaardgeval (naamskeuze, erkenning, andere gemeente, internationaal privaatrecht) blijven
+onderdeel van het proces na ontvangst van de geboorte.
+
+### 2.2 API-integratie
+
+De e-dienst van de gemeente haalt het informatieobject op bij een bron. Dat veronderstelt **een
+centrale voorziening waar gemeenten tegenaan praten**, want de gemeente moet weten waar de
+verklaring van deze moeder te vinden is. Die voorziening kan twee vormen hebben:
+
+| Vorm | Wat de voorziening doet | Waar de gegevens staan |
+|---|---|---|
+| Alleen routering | Verwijst de gemeente naar het zorgsysteem dat de verklaring heeft | Blijven in het zorgsysteem |
+| Routering met gegevens (register) | Bewaart ook de verklaringen en levert ze aan de gemeente | Staan (ook) in het register |
+
+Het bezwaar is voor beide vormen hetzelfde: zo'n voorziening is kostbaar om te ontwerpen en in de
+lucht te houden, en je routeert informatie over personen, wat extra instemming vraagt. Een
+voordeel is dat het een beproefde werkwijze is. Eigenaar, beheer en financiering zijn niet vastgesteld.
+
+Twee startpunten:
 
 | | Hoofdroute: de inwoner start | Tweede route: de zorg meldt |
 |---|---|---|
 | Start | Ouder logt met DigiD in op de e-dienst van de gemeente | Zorgverlener registreert de geboorte |
 | Overdracht | Gemeente haalt de verklaring op met het BSN van de moeder (`POST /artsenverklaringen/_zoeken`) | Gegevensarm CloudEvent zonder persoonsgegevens; de gemeente haalt daarna de verklaring op (`GET /artsenverklaringen/{id}`) |
-| Gemeente moet de bron kunnen vinden? | Nee, de inwoner start bij de eigen gemeente | Ja: de zorg moet weten naar welke gemeente het event gaat |
-| Status | In deze spec beschreven | Optioneel; afhankelijk van het stelselonderzoek (zie 3) |
+| Routering nodig? | Nee: de inwoner start bij de eigen gemeente | Ja: de zorg moet weten naar welke gemeente het event gaat |
+| Status | In deze spec beschreven | Optioneel; afhankelijk van het stelselonderzoek |
 
 ```mermaid
 flowchart LR
   subgraph Hoofdroute
     O1[Ouder] -- DigiD --> E1[E-dienst gemeente]
-    E1 -- "zoeken op BSN moeder" --> B1[(Bron: zorgsysteem of register)]
+    E1 -- "zoeken op BSN moeder" --> V1[(Centrale voorziening)]
+    V1 --> B1[(Zorgsysteem)]
     B1 -- Artsenverklaring --> E1
   end
   subgraph Tweede route
@@ -89,43 +133,35 @@ flowchart LR
   end
 ```
 
-Wat buiten deze spec valt: aangifteplicht, termijnen, naamkeuze, de controle of de aangever
-bevoegd is (dat doet het burgerzakensysteem) en het bijwerken van de persoonslijst van de vader.
-De uitzonderingen op het standaardgeval (naamskeuze, erkenning, andere gemeente, internationaal
-privaatrecht) blijven onderdeel van het proces na ontvangst van de geboorte.
+### 2.3 Wallet-integratie
 
-## 3. Inrichting van het stelsel: keuze voor VNG, gemeenten en zorg
+Hetzelfde informatieobject gaat via de wallet (NL Wallet of Yivi): het zorgsysteem geeft het uit
+als credential (issuance), de ouder laadt het in de wallet en deelt het met de e-dienst van de
+gemeente (disclosure). Er is geen centrale voorziening die persoonsgegevens routeert en de ouder
+heeft de regie. De keerzijde: er is een trustsysteem nodig (wie mag verklaringen uitgeven, en hoe
+vertrouwt de gemeente dat) en de wallet moet door een homogene groep digitaal vaardige ouders
+worden gebruikt.
 
-De API zegt **hoe** een verklaring wordt opgehaald, niet **waar** de gemeente of de inwoner die
-vandaan haalt. Dat hangt af van hoe het uitwisselingsstelsel wordt ingericht. Die keuze ligt bij
-VNG en gemeenten, samen met de (geboorte)zorg. Wij doen daar geen aanbeveling in. Twee varianten
-liggen op tafel:
+Het schema is credential-vriendelijk opgezet; de claimnamen staan in [`datamodel.md`](datamodel.md#transportroutes).
+De definitieve credentialvorm is nog niet vastgesteld.
 
-| | **A. Centrale voorziening** | **B. Wallet** |
+**Uitproberen:** de [Ver.iD-playground, geboorte-journey](https://playground.ver.id/journey/birth?step=1&from=%2F%3Ftab%3Djourneys)
+laat zien hoe inladen en delen eruitzien (zie ook de [README](../README.md#wallet-route-uitproberen)).
+
+## 3. Keuze voor VNG, gemeenten en zorg
+
+De API-integratie en de wallet-integratie zijn alternatieven voor hetzelfde informatieobject. Ze
+kunnen een tijd naast elkaar bestaan. Welke het stelsel wordt, hangt af van hoe het
+uitwisselingsstelsel wordt ingericht. Die keuze ligt bij VNG en gemeenten, samen met de
+(geboorte)zorg. Wij doen daar geen aanbeveling in.
+
+| | **API-integratie** | **Wallet-integratie** |
 |---|---|---|
-| Idee | Een centraal register of routeervoorziening waar gemeenten tegenaan praten en die verwijst naar de bron | De zorg geeft de verklaring uit als credential; de ouder laadt die in een wallet (NL Wallet of Yivi) en deelt hem met de gemeente |
 | Voordeel | Beproefde werkwijze; werkt ook voor de tweede route (zorg meldt) | Geen routering van persoonsgegevens; de ouder heeft de regie |
-| Nadeel | Kostbaar om te ontwerpen en in de lucht te houden. Je routeert informatie over personen, dat vraagt extra instemming | Vraagt een trustsysteem en adoptie van een wallet door een homogene groep digitaal vaardige ouders |
+| Nadeel | Kostbaar om te ontwerpen en in de lucht te houden; routeren van persoonsgegevens vraagt extra instemming | Vraagt een trustsysteem en adoptie door een homogene groep digitaal vaardige ouders |
 | Nodig | Eigenaar, beheer, financiering, juridische grondslag voor het routeren | Trustsysteem, uitgifte door zorgsystemen, begeleiding van ouders |
 
-```mermaid
-flowchart LR
-  subgraph A [A. Centrale voorziening]
-    direction LR
-    GA[Gemeente] --> R[(Register of routering)]
-    R --> ZA[Zorgsysteem]
-  end
-  subgraph B [B. Wallet]
-    direction LR
-    ZB[Zorgsysteem] -- issuance --> W[Wallet van de ouder]
-    W -- disclosure --> GB[Gemeente]
-  end
-```
-
-Het informatieobject is los van het transport gedefinieerd ([ADR 0001](adr/0001-informatieobject-los-van-transport.md)).
-Dezelfde gegevens kunnen dus via beide varianten lopen, en beide kunnen een tijd naast elkaar
-bestaan. De spec beschrijft nu de API-route. De wallet-route is in onderzoek; je kunt hem
-uitproberen via de [README](../README.md#wallet-route-uitproberen).
+Het informatieobject (onderdeel 1) staat los van deze keuze.
 
 ## 4. Status
 

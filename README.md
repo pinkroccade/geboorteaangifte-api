@@ -6,6 +6,14 @@ OpenAPI-specificatie voor het doen van geboorteaangifte bij een gemeente.
 
 **Nieuw hier?** Lees [`docs/context.md`](docs/context.md): welk probleem dit oplost, wat de status is en hoe je feedback geeft, met leeswijzer voor gemeente/VNG, architect, productowner en leverancier.
 
+Drie onderdelen, bewust gescheiden:
+
+1. het **informatieobject**: het digitale equivalent van de papieren artsenverklaring, vast te stellen in deze spec;
+2. de **API-integratie**: het ophalen van dat object, wat een centrale voorziening veronderstelt (alleen routering, of ook met gegevens);
+3. de **wallet-integratie**: hetzelfde object, uitgewisseld via een wallet. Probeer het uit in de [Ver.iD-playground](https://playground.ver.id/journey/birth?step=1&from=%2F%3Ftab%3Djourneys) (zie [Wallet-route uitproberen](#wallet-route-uitproberen)).
+
+Uitleg per onderdeel: [`docs/context.md`](docs/context.md#2-drie-onderdelen).
+
 ## Inhoud
 
 - [`docs/context.md`](docs/context.md): context, status en feedbackregels per lezer.
