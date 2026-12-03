@@ -15,6 +15,14 @@ OpenAPI-specificatie voor het doen van geboorteaangifte bij een gemeente.
 - [`docs/kwaliteitseisen.md`](docs/kwaliteitseisen.md): kwaliteitseisen aan de spec en het beheer ervan.
 - [`docs/adr/`](docs/adr/): architectuurbeslissingen.
 
+## Wallet-route uitproberen
+
+Naast de API-route kan de artsenverklaring via een wallet worden ingeladen en gedeeld (zie
+[`docs/datamodel.md`](docs/datamodel.md#transportroutes)). Met de Ver.iD-playground en de Yivi-wallet
+speel je na hoe het inladen en delen van de artsenverklaring eruitziet:
+
+* [Ver.iD playground: geboorte-journey](https://playground.ver.id/journey/birth?step=1&from=%2F%3Ftab%3Djourneys)
+
 ## Validatie (CI)
 
 - [`oas3-validatie.yml`](.github/workflows/oas3-validatie.yml): geldig OpenAPI 3.0?
