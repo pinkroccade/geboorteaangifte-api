@@ -30,6 +30,10 @@ info:
     De gemeente moet wel kunnen vertrouwen op de herkomst en de geldigheid van het object:
     daarom bevat het `bron`, `status`, `uitgegevenOp` en `geldigTot`.
 
+    **Context.** Welk probleem dit oplost, wat de status is (concept, op weg naar een gezamenlijke
+    1.x-baseline van de burgerzakenleveranciers) en hoe je feedback geeft, staat in
+    [`docs/context.md`](https://github.com/pinkroccade/geboorteaangifte-api/blob/main/docs/context.md).
+
     Open vraagstukken staan als issues in de repository.
   contact:
     name: PinkRoccade Local Government
