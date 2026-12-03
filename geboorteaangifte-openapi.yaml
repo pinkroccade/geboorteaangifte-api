@@ -277,7 +277,12 @@ components:
           x-wet-artikel: Regeling, bijlage 1, onderdeel 1a
           x-waarom: De verklaring vraagt om datum en tijdstip. De BRP kent alleen de datum.
         geboorteplaats:
-          $ref: '#/components/schemas/Woonplaats'
+          type: string
+          minLength: 1
+          maxLength: 40
+          x-brp-rubriek: '01.03.20'
+          x-wet-artikel: Regeling, bijlage 1, onderdeel 1b
+          x-waarom: Vermeld op de verklaring; basis voor de akte.
         geslacht:
           type: string
           enum: [M, V, O]
@@ -335,6 +340,7 @@ components:
           maxLength: 80
           x-brp-rubriek: '08.11.10'
           x-wet-artikel: Regeling, bijlage 1, onderdeel 2g
+          x-bron: BAG-gegeven
           x-waarom: Adres vermeld op de verklaring. Haal Centraal kent `officieleStraatnaam` (max. 80).
         huisnummer:
           type: integer
@@ -342,6 +348,7 @@ components:
           maximum: 99999
           x-brp-rubriek: '08.11.20'
           x-wet-artikel: Regeling, bijlage 1, onderdeel 2g
+          x-bron: BAG-gegeven
           x-waarom: Adres vermeld op de verklaring; nodig voor adresmatch.
         huisletter:
           type: string
@@ -362,6 +369,7 @@ components:
           pattern: '^[1-9][0-9]{3}[A-Za-z]{2}$'
           x-brp-rubriek: '08.11.60'
           x-wet-artikel: Regeling, bijlage 1, onderdeel 2g
+          x-bron: BAG-gegeven
           x-waarom: Nodig voor adresmatch.
         woonplaats:
           type: string
@@ -369,25 +377,8 @@ components:
           maxLength: 80
           x-brp-rubriek: '08.11.70'
           x-wet-artikel: Regeling, bijlage 1, onderdeel 2g
+          x-bron: BAG-gegeven
           x-waarom: Woonplaats vermeld op de verklaring.
-    Woonplaats:
-      type: object
-      description: Woonplaats als omschrijving, met optioneel de code uit tabel 33 (gemeenten) van de BRP.
-      required: [omschrijving]
-      properties:
-        omschrijving:
-          type: string
-          minLength: 1
-          maxLength: 40
-          x-brp-rubriek: '01.03.20'
-          x-wet-artikel: Regeling, bijlage 1, onderdeel 1b
-          x-waarom: Het zorgsysteem levert niet altijd codes.
-        code:
-          type: string
-          pattern: '^[0-9]{4}$'
-          description: Gemeentecode uit tabel 33.
-          x-brp-rubriek: '01.03.20'
-          x-waarom: Rechtstreekse aansluiting op de BRP als het zorgsysteem de code kent.
     Verklaarder:
       type: object
       description: De arts of verloskundige die de verklaring heeft opgemaakt.
@@ -433,12 +424,6 @@ components:
           description: Adres waarop de verklaarder bereikbaar is.
           x-geen-brp-equivalent: true
           x-wet-artikel: Regeling, bijlage 1, "bereikbaar op"
-          x-waarom: Vermeld op de verklaring.
-        woonplaats:
-          type: string
-          maxLength: 80
-          x-geen-brp-equivalent: true
-          x-wet-artikel: Regeling, bijlage 1, "te"
           x-waarom: Vermeld op de verklaring.
         telefoonnummer:
           type: string

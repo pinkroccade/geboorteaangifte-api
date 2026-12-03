@@ -15,8 +15,9 @@ Shift2) moeten met één model kunnen werken.
 - Veldnamen zijn Nederlands en camelCase, in lijn met Haal Centraal BRP Bevragen.
 - Elk veld verwijst naar het LO BRP-rubrieknummer via `x-brp-rubriek` (`categorie.groep.element`).
 - Velden zonder BRP-equivalent zijn gemarkeerd met `x-geen-brp-equivalent`.
-- Woonplaats is een omschrijving met optioneel de BRP-code (`{ omschrijving, code }`),
-  omdat zorgsystemen niet altijd codes leveren.
+- Geboorteplaats en woonplaats zijn een omschrijving zonder code: zorgsystemen leveren niet
+  altijd codes, en de BAG-woonplaats en de BRP-gemeentecode (tabel 33) zijn niet hetzelfde.
+- Adresvelden die uit de BAG komen, zijn gemarkeerd met `x-bron: BAG-gegeven`.
 - Het geboorteland is niet opgenomen: het proces geldt alleen voor Nederlandse gemeenten, dus het
   land is altijd Nederland.
 - Akte- en aktegegevens horen niet in het model. Die ontstaan bij de gemeente na de aangifte.
