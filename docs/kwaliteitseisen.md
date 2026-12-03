@@ -11,3 +11,4 @@ Eisen aan de specificatie en het beheer ervan.
 | K5 | Wijzigingen verlopen via een PR. Een architectuurbesluit krijgt een ADR in `docs/adr/`. | Review |
 | K6 | `info.version` volgt semantische versionering. Zolang er geen client is aangesloten geldt `0.x`. | Review |
 | K7 | De documentatie (Redoc) is gepubliceerd en past bij de spec op `main`. | CI: `publiceer-documentatie` |
+| K8 | `docs/context.md` noemt de actuele stand-datum en spec-versie; bij een release van de spec (nieuwe `info.version`) wordt dat gecontroleerd. | Review |
