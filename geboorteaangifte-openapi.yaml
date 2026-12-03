@@ -258,7 +258,9 @@ components:
           $ref: '#/components/schemas/Bron'
     Kind:
       type: object
-      description: Het kind waarvoor de verklaring is opgemaakt. De naam is niet bekend; de ouder vult die in de aangifte aan.
+      description: |
+        Het kind waarvoor de verklaring is opgemaakt. De naam is niet bekend; de ouder vult die in de aangifte aan.
+        Het geboorteland is niet opgenomen: dit proces geldt alleen voor Nederlandse gemeenten, dus het land is altijd Nederland.
       required: [geboortedatum, geboortetijdstip, geboorteplaats, geslacht]
       properties:
         geboortedatum:
@@ -275,9 +277,7 @@ components:
           x-wet-artikel: Regeling, bijlage 1, onderdeel 1a
           x-waarom: De verklaring vraagt om datum en tijdstip. De BRP kent alleen de datum.
         geboorteplaats:
-          $ref: '#/components/schemas/Plaats'
-        geboorteland:
-          $ref: '#/components/schemas/Land'
+          $ref: '#/components/schemas/Woonplaats'
         geslacht:
           type: string
           enum: [M, V, O]
@@ -347,14 +347,14 @@ components:
           type: string
           maxLength: 1
           x-brp-rubriek: '08.11.30'
-          x-bron: BAG-gegevens; veldnaam als in diftar-api
+          x-bron: BAG-gegeven
           x-verificatie: rubrieknummer niet geverifieerd
           x-waarom: Onderdeel van het adres.
         huisnummertoevoeging:
           type: string
           maxLength: 4
           x-brp-rubriek: '08.11.40'
-          x-bron: BAG-gegevens; veldnaam als in diftar-api
+          x-bron: BAG-gegeven
           x-verificatie: rubrieknummer niet geverifieerd
           x-waarom: Onderdeel van het adres.
         postcode:
@@ -370,9 +370,9 @@ components:
           x-brp-rubriek: '08.11.70'
           x-wet-artikel: Regeling, bijlage 1, onderdeel 2g
           x-waarom: Woonplaats vermeld op de verklaring.
-    Plaats:
+    Woonplaats:
       type: object
-      description: Plaats als omschrijving, met optioneel de code uit tabel 33 (gemeenten) van de BRP.
+      description: Woonplaats als omschrijving, met optioneel de code uit tabel 33 (gemeenten) van de BRP.
       required: [omschrijving]
       properties:
         omschrijving:
@@ -388,24 +388,6 @@ components:
           description: Gemeentecode uit tabel 33.
           x-brp-rubriek: '01.03.20'
           x-waarom: Rechtstreekse aansluiting op de BRP als het zorgsysteem de code kent.
-    Land:
-      type: object
-      description: Land als omschrijving, met optioneel de code uit tabel 34 (landen) van de BRP.
-      required: [omschrijving]
-      properties:
-        omschrijving:
-          type: string
-          minLength: 1
-          maxLength: 40
-          x-brp-rubriek: '01.03.30'
-          x-waarom: Voor de BRP-inschrijving. Staat niet op het papieren formulier.
-          x-geen-brp-equivalent: false
-        code:
-          type: string
-          pattern: '^[0-9]{4}$'
-          description: Landcode uit tabel 34.
-          x-brp-rubriek: '01.03.30'
-          x-waarom: Rechtstreekse aansluiting op de BRP.
     Verklaarder:
       type: object
       description: De arts of verloskundige die de verklaring heeft opgemaakt.
@@ -452,7 +434,7 @@ components:
           x-geen-brp-equivalent: true
           x-wet-artikel: Regeling, bijlage 1, "bereikbaar op"
           x-waarom: Vermeld op de verklaring.
-        plaats:
+        woonplaats:
           type: string
           maxLength: 80
           x-geen-brp-equivalent: true

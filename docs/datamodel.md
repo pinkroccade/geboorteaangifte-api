@@ -72,11 +72,7 @@ classDiagram
     string postcode
     string woonplaats
   }
-  class Plaats {
-    string omschrijving
-    string code
-  }
-  class Land {
+  class Woonplaats {
     string omschrijving
     string code
   }
@@ -87,7 +83,7 @@ classDiagram
     string bigNummer
     string agbCode
     string adres
-    string plaats
+    string woonplaats
     string telefoonnummer
   }
   class Verklaring {
@@ -105,8 +101,7 @@ classDiagram
   Artsenverklaring *-- "1" Verklaarder : verklaarder
   Artsenverklaring *-- "1" Verklaring : verklaring
   Artsenverklaring *-- "1" Bron : bron
-  Kind *-- "1" Plaats : geboorteplaats
-  Kind *-- "0..1" Land : geboorteland
+  Kind *-- "1" Woonplaats : geboorteplaats
   Moeder *-- "1" Adres : adres
 ```
 
@@ -119,7 +114,7 @@ classDiagram
 | Handtekening | `bron.auditkenmerk` | Authenticiteit via een herleidbaar technisch kenmerk. De definitieve vorm is open. |
 | Enveloppe (bijlage 2) | Niet gemodelleerd | Fysiek transportmiddel. |
 | `moeder.burgerservicenummer` | Toegevoegd | Zoeksleutel voor de e-dienst. Staat niet op het formulier. |
-| `kind.geboorteland` | Toegevoegd (optioneel) | Nodig voor de BRP-inschrijving. |
+| Geboorteland (BRP 01.03.30) | Niet gemodelleerd | Het proces geldt alleen voor Nederlandse gemeenten, dus het land is altijd Nederland. |
 | `verklaarder.bigNummer`, `verklaarder.agbCode` | Toegevoegd | Voorstel, te toetsen door CareCodex. |
 
 ## Velden per object
@@ -143,14 +138,13 @@ Het informatieobject met alle informatie uit de verklaring van een arts of verlo
 
 ### Kind
 
-Het kind waarvoor de verklaring is opgemaakt. De naam is niet bekend; de ouder vult die in de aangifte aan.
+Het kind waarvoor de verklaring is opgemaakt. De naam is niet bekend; de ouder vult die in de aangifte aan. Het geboorteland is niet opgenomen: dit proces geldt alleen voor Nederlandse gemeenten, dus het land is altijd Nederland.
 
 | Veld | Type | Verplicht | BRP-rubriek | Bron | Waarom |
 |---|---|---|---|---|---|
 | `geboortedatum` | string (date) | ja | `01.03.10` | Regeling, bijlage 1, onderdeel 1a | Vermeld op de verklaring; basis voor de akte. |
 | `geboortetijdstip` | string (date-time) | ja | **geen BRP-equivalent** | Regeling, bijlage 1, onderdeel 1a | Tijdstip van geboorte, met tijdzone. Verplicht in de verklaring, niet bedoeld voor de prefill. De verklaring vraagt om datum en tijdstip. De BRP kent alleen de datum. |
-| `geboorteplaats` | [Plaats](#plaats) | ja |  |  |  |
-| `geboorteland` | [Land](#land) | nee |  |  |  |
+| `geboorteplaats` | [Woonplaats](#woonplaats) | ja |  |  |  |
 | `geslacht` | string, M / V / O | ja | `01.04.10` | Regeling, bijlage 1, onderdeel 1c | Vermeld op de verklaring. |
 
 ### Moeder
@@ -174,28 +168,19 @@ Verblijfadres van de moeder, gestructureerd naar rubriek 08.11 van de LO BRP. Wo
 |---|---|---|---|---|---|
 | `straatnaam` | string; 0–80 tekens | nee | `08.11.10` | Regeling, bijlage 1, onderdeel 2g | Adres vermeld op de verklaring. Haal Centraal kent `officieleStraatnaam` (max. 80). |
 | `huisnummer` | integer; 1–99999 | ja | `08.11.20` | Regeling, bijlage 1, onderdeel 2g | Adres vermeld op de verklaring; nodig voor adresmatch. |
-| `huisletter` | string; 0–1 tekens | nee | `08.11.30` ⚠ rubrieknummer niet geverifieerd | BAG-gegevens; veldnaam als in diftar-api | Onderdeel van het adres. |
-| `huisnummertoevoeging` | string; 0–4 tekens | nee | `08.11.40` ⚠ rubrieknummer niet geverifieerd | BAG-gegevens; veldnaam als in diftar-api | Onderdeel van het adres. |
+| `huisletter` | string; 0–1 tekens | nee | `08.11.30` ⚠ rubrieknummer niet geverifieerd | BAG-gegeven | Onderdeel van het adres. |
+| `huisnummertoevoeging` | string; 0–4 tekens | nee | `08.11.40` ⚠ rubrieknummer niet geverifieerd | BAG-gegeven | Onderdeel van het adres. |
 | `postcode` | string; `^[1-9][0-9]{3}[A-Za-z]{2}$` | ja | `08.11.60` | Regeling, bijlage 1, onderdeel 2g | Nodig voor adresmatch. |
 | `woonplaats` | string; 1–80 tekens | ja | `08.11.70` | Regeling, bijlage 1, onderdeel 2g | Woonplaats vermeld op de verklaring. |
 
-### Plaats
+### Woonplaats
 
-Plaats als omschrijving, met optioneel de code uit tabel 33 (gemeenten) van de BRP.
+Woonplaats als omschrijving, met optioneel de code uit tabel 33 (gemeenten) van de BRP.
 
 | Veld | Type | Verplicht | BRP-rubriek | Bron | Waarom |
 |---|---|---|---|---|---|
 | `omschrijving` | string; 1–40 tekens | ja | `01.03.20` | Regeling, bijlage 1, onderdeel 1b | Het zorgsysteem levert niet altijd codes. |
 | `code` | string; `^[0-9]{4}$` | nee | `01.03.20` | LO BRP 2026.Q3 | Gemeentecode uit tabel 33. Rechtstreekse aansluiting op de BRP als het zorgsysteem de code kent. |
-
-### Land
-
-Land als omschrijving, met optioneel de code uit tabel 34 (landen) van de BRP.
-
-| Veld | Type | Verplicht | BRP-rubriek | Bron | Waarom |
-|---|---|---|---|---|---|
-| `omschrijving` | string; 1–40 tekens | ja | `01.03.30` | LO BRP 2026.Q3 | Voor de BRP-inschrijving. Staat niet op het papieren formulier. |
-| `code` | string; `^[0-9]{4}$` | nee | `01.03.30` | LO BRP 2026.Q3 | Landcode uit tabel 34. Rechtstreekse aansluiting op de BRP. |
 
 ### Verklaarder
 
@@ -209,7 +194,7 @@ De arts of verloskundige die de verklaring heeft opgemaakt.
 | `bigNummer` | string; `^[0-9]{11}$` | ja | **geen BRP-equivalent** | Voorstel, buiten de regeling (toetsing door CareCodex) | Nummer in het BIG-register. Opmaak niet geverifieerd. Maakt de verklaarder herleidbaar bij nader onderzoek. |
 | `agbCode` | string; `^[0-9]{8}$` | nee | **geen BRP-equivalent** | Voorstel, buiten de regeling (toetsing door CareCodex) | AGB-code. Opmaak niet geverifieerd. Optioneel. Maakt de verklaarder herleidbaar bij nader onderzoek. |
 | `adres` | string; 0–200 tekens | nee | **geen BRP-equivalent** | Regeling, bijlage 1, "bereikbaar op" | Adres waarop de verklaarder bereikbaar is. Vermeld op de verklaring. |
-| `plaats` | string; 0–80 tekens | nee | **geen BRP-equivalent** | Regeling, bijlage 1, "te" | Vermeld op de verklaring. |
+| `woonplaats` | string; 0–80 tekens | nee | **geen BRP-equivalent** | Regeling, bijlage 1, "te" | Vermeld op de verklaring. |
 | `telefoonnummer` | string; 0–20 tekens | nee | **geen BRP-equivalent** | Regeling, bijlage 1, "telefoon" | Vermeld op de verklaring. |
 
 ### Verklaring
@@ -258,8 +243,6 @@ De definitieve credentialvorm (standaard, type, claimdefinitie) is nog niet vast
 | `kind.geboortetijdstip` | `kind_geboortetijdstip` | string (date-time) |
 | `kind.geboorteplaats.omschrijving` | `kind_geboorteplaats_omschrijving` | string; 1–40 tekens |
 | `kind.geboorteplaats.code` | `kind_geboorteplaats_code` | string; `^[0-9]{4}$` |
-| `kind.geboorteland.omschrijving` | `kind_geboorteland_omschrijving` | string; 1–40 tekens |
-| `kind.geboorteland.code` | `kind_geboorteland_code` | string; `^[0-9]{4}$` |
 | `kind.geslacht` | `kind_geslacht` | string, M / V / O |
 | `moeder.burgerservicenummer` | `moeder_burgerservicenummer` | string; `^[0-9]{9}$` |
 | `moeder.geslachtsnaam` | `moeder_geslachtsnaam` | string; 1–200 tekens |
@@ -278,7 +261,7 @@ De definitieve credentialvorm (standaard, type, claimdefinitie) is nog niet vast
 | `verklaarder.bigNummer` | `verklaarder_bigNummer` | string; `^[0-9]{11}$` |
 | `verklaarder.agbCode` | `verklaarder_agbCode` | string; `^[0-9]{8}$` |
 | `verklaarder.adres` | `verklaarder_adres` | string; 0–200 tekens |
-| `verklaarder.plaats` | `verklaarder_plaats` | string; 0–80 tekens |
+| `verklaarder.woonplaats` | `verklaarder_woonplaats` | string; 0–80 tekens |
 | `verklaarder.telefoonnummer` | `verklaarder_telefoonnummer` | string; 0–20 tekens |
 | `verklaring.aanwezigBijGeboorte` | `verklaring_aanwezigBijGeboorte` | boolean |
 | `verklaring.opgemaaktOp` | `verklaring_opgemaaktOp` | string (date) |
